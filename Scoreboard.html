@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <title>Scoreboard</title>
+    <style>
+        :root { --blue: #00f2fe; --purp: #7122fa; --dark: #0b0b1a; }
+        body { margin: 0; font-family: 'Segoe UI', sans-serif; background: var(--dark); color: white; display: flex; height: 100vh; overflow: hidden; }
+        
+        /* ПАНЕЛЬ УПРАВЛЕНИЯ */
+        .sidebar { 
+            width: 340px; background: rgba(255,255,255,0.05); border-right: 1px solid rgba(255,255,255,0.1); 
+            padding: 25px; display: flex; flex-direction: column; gap: 15px; z-index: 10;
+        }
+        h2 { color: var(--blue); margin: 0; font-size: 18px; text-transform: uppercase; border-bottom: 2px solid var(--purp); padding-bottom: 10px; }
+        .group { display: flex; flex-direction: column; gap: 5px; }
+        label { font-size: 10px; text-transform: uppercase; opacity: 0.6; font-weight: bold; }
+        input, select { background: #000; border: 1px solid #333; padding: 10px; border-radius: 8px; color: white; outline: none; }
+        
+        .btn-copy { 
+            background: linear-gradient(45deg, var(--blue), var(--purp)); border: none; padding: 16px; 
+            border-radius: 12px; color: white; font-weight: bold; cursor: pointer; margin-top: 10px; transition: 0.2s;
+        }
+        .btn-copy:hover { box-shadow: 0 0 20px var(--blue); transform: scale(1.02); }
+
+        /* ПРЕДПРОСМОТР */
+        .preview-area { flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: center; background: radial-gradient(circle, #2e1a4d 0%, #050510 100%); position: relative; }
+        .preview-info { position: absolute; top: 20px; font-size: 11px; opacity: 0.4; text-transform: uppercase; }
+        #live-container { transition: 0.3s ease; }
+        #status { color: #0f0; font-size: 12px; text-align: center; display: none; margin-top: 10px; font-weight: bold; }
+    </style>
+</head>
+<body>
+
+<div class="sidebar">
+    <h2>Scoreboard</h2>
+    
+    <div class="group">
+        <label style="display:flex; align-items:center; gap:8px; cursor:pointer;">
+            <input type="checkbox" id="useT" checked onchange="draw()"> ПОКАЗАТЬ ТАЙМЕР
+        </label>
+    </div>
+
+    <div class="group">
+        <label>Количество команд</label>
+        <select id="tCount" onchange="init()">
+            <option value="1">1</option><option value="2">2</option>
+            <option value="3">3</option><option value="4" selected>4</option>
+        </select>
+    </div>
+
+    <div id="namesBox" style="display:flex; flex-direction:column; gap:6px;"></div>
+
+    <div class="group"><label>Цвет неона</label><input type="color" id="clr" value="#ff0080" oninput="draw()"></div>
+    <div class="group"><label>Цвет названий</label><input type="color" id="nClr" value="#ffffff" oninput="draw()"></div>
+    
+    <button class="btn-copy" onclick="copyIframe()">КОПИРОВАТЬ IFRAME</button>
+    <div id="status">ГОТОВО! ВСТАВЛЯЙ В GENIALLY</div>
+</div>
+
+<div class="preview-area">
+    <div class="preview-info">Предпросмотр (Прозрачный фон)</div>
+    <div id="live-container"></div>
+</div>
+
+<script>
+function init() {
+    const c = document.getElementById('tCount').value;
+    const box = document.getElementById('namesBox');
+    box.innerHTML = '<label>Имена команд</label>';
+    for(let i=1; i<=c; i++) box.innerHTML += `<input type="text" class="t-in" value="TEAM ${i}" oninput="draw()" style="width:90%;">`;
+    draw();
+}
+
+function draw() {
+    const color = document.getElementById('clr').value;
+    const nColor = document.getElementById('nClr').value;
+    const names = Array.from(document.querySelectorAll('.t-in')).map(i => i.value);
+    const hasT = document.getElementById('useT').checked;
+
+    // Живое превью в редакторе
+    document.getElementById('live-container').innerHTML = `
+        <div style="padding:30px; display:flex; flex-direction:column; align-items:center; gap:25px;">
+            ${hasT ? `<div style="font-size:36px; color:${color}; font-family:monospace; font-weight:bold; text-shadow:0 0 15px ${color}; background:rgba(0,0,0,0.3); padding:10px 25px; border-radius:50px; border:1px solid ${color}44;">10:00</div>` : ''}
+            <div style="display:flex; gap:40px; justify-content:center;">
+                ${names.map(n => `
+                    <div style="text-align:center; min-width:120px;">
+                        <div style="color:${nColor}; font-size:11px; font-weight:bold; margin-bottom:12px; text-transform:uppercase; letter-spacing:1px;">${n}</div>
+                        <div style="display:flex; gap:5px; justify-content:center;">
+                            ${[1,2,3,4].map(()=>`<div style="width:24px; height:36px; border:1.5px solid ${color}; border-radius:6px; opacity:0.4; background:rgba(255,255,255,0.05);"></div>`).join('')}
+                        </div>
+                    </div>
+                `).join('')}
+            </div>
+        </div>`;
+}
+
+function copyIframe() {
+    const color = document.getElementById('clr').value;
+    const nColor = document.getElementById('nClr').value;
+    const names = Array.from(document.querySelectorAll('.t-in')).map(i => i.value);
+    const hasT = document.getElementById('useT').checked;
+    
+    // УВЕЛИЧЕННЫЕ ОТСТУПЫ: 140px на команду + зазоры 40px
+    const w = (names.length * 150) + 60;
+    const h = hasT ? 230 : 170;
+
+    const innerHTML = `
+    <style>
+        body{margin:0;padding:20px;background:transparent;overflow:hidden;font-family:sans-serif;display:flex;justify-content:center;}
+        .main{width:${w-40}px; display:flex; flex-direction:column; align-items:center; gap:25px; box-sizing:border-box;}
+        .timer{display:flex; align-items:center; gap:15px; color:${color}; font-size:44px; font-family:monospace; font-weight:bold; text-shadow:0 0 20px ${color}; background:rgba(0,0,0,0.4); padding:8px 25px; border-radius:50px; border:1px solid ${color}44; backdrop-filter:blur(5px);}
+        .btn-t{background:none; border:none; color:#fff; font-size:26px; cursor:pointer; opacity:0.5; transition:0.2s;}
+        .btn-t:hover{opacity:1; transform:scale(1.1);}
+        .grid{display:flex; gap:35px; justify-content:center; width:100%;}
+        .card{width:125px; text-align:center; flex-shrink:0;}
+        .name{color:${nColor}; font-size:12px; font-weight:bold; text-transform:uppercase; margin-bottom:12px; white-space:nowrap; text-shadow:1px 1px 3px #000; letter-spacing:0.5px;}
+        .row{display:flex; gap:5px; justify-content:center;}
+        .digit{width:28px; height:44px; background:rgba(0,0,0,0.5); color:${color}; border:2px solid ${color}; border-radius:8px; display:flex; align-items:center; justify-content:center; font-size:26px; font-weight:bold; backdrop-filter:blur(4px); box-shadow:0 0 12px ${color}33;}
+        .col{display:flex; flex-direction:column; align-items:center; gap:3px;}
+        .arr{color:#fff; font-size:11px; cursor:pointer; opacity:0.3; user-select:none; padding:4px; transition:0.2s;}
+        .arr:hover{opacity:1; color:${color};}
+    </style>
+    <div class='main'>
+        ${hasT ? `<div class='timer'><button class='btn-t' onclick='tg()' id='pb'>▶</button><span id='tm'>10:00</span><button class='btn-t' onclick='rs()'>⟲</button></div>` : ''}
+        <div class='grid'>
+            ${names.map((n,i)=>`<div class='card'><div class='name'>${n}</div><div class='row'>${[0,1,2,3].map(d=>`<div class='col'><div class='arr' onclick='ch(${i},${d},1)'>▲</div><div class='digit' id='t${i}d${d}'>0</div><div class='arr' onclick='ch(${i},${d},-1)'>▼</div></div>`).join('')}</div></div>`).join('')}
+        </div>
+    </div>
+    <script>
+        let s=600,st=600,rn=false,iv;
+        function up(){const e=document.getElementById('tm');if(e)e.innerText=Math.floor(s/60).toString().padStart(2,'0')+":"+(s%60).toString().padStart(2,'0')}
+        function tg(){const b=document.getElementById('pb');if(rn){clearInterval(iv);rn=false;b.innerText='▶'}else{rn=true;b.innerText='Ⅱ';iv=setInterval(()=>{if(s>0){s--;up()}else{clearInterval(iv);rn=false;b.innerText='▶'}},1000)}}
+        function rs(){clearInterval(iv);rn=false;s=st;up();document.getElementById('pb').innerText='▶'}
+        function ch(t,d,v){let e=document.getElementById('t'+t+'d'+d);let n=parseInt(e.innerText)+v;if(n>9)n=0;if(n<0)n=9;e.innerText=n}
+    <\/script>`.replace(/\n/g, '').replace(/"/g, "'");
+
+    const iframeCode = `<iframe srcdoc="${innerHTML}" width="${w}" height="${h}" style="border:none; background:transparent;" overflow="hidden" scrolling="no"></iframe>`;
+
+    const el = document.createElement('textarea');
+    el.value = iframeCode; document.body.appendChild(el); el.select();
+    document.execCommand('copy'); document.body.removeChild(el);
+
+    const msg = document.getElementById('status');
+    msg.style.display = 'block';
+    setTimeout(() => msg.style.display = 'none', 3000);
+}
+init();
+</script>
+</body>
+</html>
